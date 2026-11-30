@@ -1,6 +1,10 @@
 """Define the main CLI entry point and register command groups."""
 
+import os
+
 import click
+import sentry_sdk
+from dotenv import load_dotenv
 
 from epic_events.cli.auth import auth
 from epic_events.cli.contracts import contracts
@@ -22,4 +26,18 @@ cli.add_command(events)
 
 
 if __name__ == "__main__":
+    load_dotenv()
+
+    sentry_dsn = os.environ["SENTRY_DSN"]
+
+    sentry_sdk.init(
+        dsn=sentry_dsn,
+        environment="development",
+        data_collection={
+            "user_info": False,
+            "stack_frame_variables": False,
+            "database_query_data": False,
+        },
+    )
+
     cli()
