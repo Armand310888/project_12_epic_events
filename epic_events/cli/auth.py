@@ -3,10 +3,16 @@
 import click
 
 from epic_events.database import session_factory
+from epic_events.security.authorizations import (
+    PermissionDeniedError,
+)
 from epic_events.services.auth_service import (
     AlreadyAuthenticatedError,
     login_employee,
     logout_employee,
+)
+from epic_events.services.employee_service import (
+    get_current_employee,
 )
 
 
@@ -56,3 +62,24 @@ def logout():
         click.echo("No active session to log out.")
     else:
         click.echo("Successfully logged out.")
+
+
+@auth.command(name="whoami")
+def whoami() -> None:
+    """Display the currently authenticated employee."""
+    try:
+        with session_factory() as session:
+            current_employee = get_current_employee(session)
+
+            employee_id = current_employee.id_employee
+            full_name = current_employee.full_name
+            email = current_employee.email
+            role_name = current_employee.role.name
+
+    except PermissionDeniedError as exception:
+        raise click.ClickException(str(exception)) from exception
+
+    click.echo(f"Employee ID: {employee_id}")
+    click.echo(f"Full name: {full_name}")
+    click.echo(f"Email: {email}")
+    click.echo(f"Role: {role_name}")
