@@ -40,4 +40,7 @@ if __name__ == "__main__":
         },
     )
 
-    cli()
+    try:
+        cli()
+    finally:
+        sentry_sdk.flush(timeout=5)

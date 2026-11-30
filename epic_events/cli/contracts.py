@@ -3,6 +3,7 @@
 from decimal import Decimal
 
 import click
+import sentry_sdk
 
 from epic_events.cli.display import display_contracts
 from epic_events.database import session_factory
@@ -15,13 +16,17 @@ from epic_events.services.auth_service import get_current_employee
 from epic_events.services.contract_service import (
     create_contract as service_create_contract,
 )
-from epic_events.services.contract_service import get_contracts
+from epic_events.services.contract_service import (
+    get_contract_by_id,
+    get_contracts,
+)
 from epic_events.services.contract_service import (
     update_contract as service_update_contract,
 )
 from epic_events.services.customer_service import (
     get_customer_by_id,
 )
+from epic_events.services.validators import validate_id
 
 
 @click.group()
@@ -80,11 +85,13 @@ def create_contract() -> None:
     """Create a new contract."""
     try:
         with session_factory() as session:
-            employee = get_current_employee(session)
+            current_employee = get_current_employee(session)
             require_general_permission(
-                employee,
+                current_employee,
                 Permission.CONTRACT_CREATE,
             )
+
+            actor_id = current_employee.id_employee
 
     except PermissionDeniedError as exception:
         raise click.ClickException(str(exception)) from exception
@@ -117,18 +124,31 @@ def create_contract() -> None:
                 is_signed,
             )
 
-            session.commit()
+            session.flush()
 
             contract_id = contract.id_contract
             customer = get_customer_by_id(session, customer_id)
             customer_name = customer.full_name
 
+            session.commit()
+
     except (ValueError, TypeError, PermissionDeniedError) as exception:
         raise click.ClickException(str(exception)) from exception
 
+    if is_signed:
+        sentry_sdk.logger.info(
+            """Contract signed successfully.""",
+            attributes={
+                "action": "contract.signed",
+                "actor_id": actor_id,
+                "contract_id": contract_id,
+            },
+        )
+
     click.echo(
         f"Contract n°{contract_id} "
-        f"for customer '{customer_name}' created successfully.")
+        f"for customer '{customer_name}' created successfully."
+    )
 
 
 @contracts.command(name="update")
@@ -179,7 +199,22 @@ def update_contract(
 
     try:
         with session_factory() as session:
-            contract = service_update_contract(
+            current_employee = get_current_employee(session)
+            require_general_permission(
+                current_employee,
+                Permission.CONTRACT_UPDATE,
+            )
+            actor_id = current_employee.id_employee
+
+            contract_id = validate_id(contract_id)
+            contract = get_contract_by_id(session, contract_id)
+            if contract is None:
+                raise ValueError(
+                    f"Contract with ID '{contract_id}' does not exist."
+                )
+            contract_is_signed = contract.is_signed
+
+            updated_contract = service_update_contract(
                 session,
                 contract_id=contract_id,
                 total_amount=total_amount,
@@ -188,13 +223,23 @@ def update_contract(
                 id_customer=customer_id,
             )
 
-            updated_contract_id = contract.id_contract
+            updated_contract_is_signed = updated_contract.is_signed
 
             session.commit()
 
     except (ValueError, TypeError, PermissionDeniedError) as exception:
         raise click.ClickException(str(exception)) from exception
 
+    if contract_is_signed is False and updated_contract_is_signed is True:
+        sentry_sdk.logger.info(
+            "Contract signed successfully.",
+            attributes={
+                "action": "contract.signed",
+                "actor_id": actor_id,
+                "contract_id": contract_id,
+            },
+        )
+
     click.echo(
-        f"Contract #{updated_contract_id} updated successfully."
+        f"Contract #{contract_id} updated successfully."
     )

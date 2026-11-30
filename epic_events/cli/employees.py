@@ -1,6 +1,7 @@
 """Define CLI commands for employee management."""
 
 import click
+import sentry_sdk
 
 from epic_events.cli.display import display_employees
 from epic_events.database import session_factory
@@ -36,11 +37,13 @@ def create_employee() -> None:
     """Create a new employee."""
     try:
         with session_factory() as session:
-            employee = get_current_employee(session)
+            current_employee = get_current_employee(session)
             require_general_permission(
-                employee,
+                current_employee,
                 Permission.EMPLOYEE_CREATE,
             )
+
+            actor_id = current_employee.id_employee
 
     except PermissionDeniedError as exception:
         raise click.ClickException(str(exception)) from exception
@@ -69,12 +72,24 @@ def create_employee() -> None:
                 role.id_role,
             )
 
-            session.commit()
+            session.flush()
 
+            employee_id = employee.id_employee
             employee_name = employee.full_name
+
+            session.commit()
 
     except (ValueError, TypeError, PermissionDeniedError) as exception:
         raise click.ClickException(str(exception)) from exception
+
+    sentry_sdk.logger.info(
+        "Employee created successfully.",
+        attributes={
+            "action": "employee.created",
+            "actor_id": actor_id,
+            "employee_id": employee_id,
+        },
+    )
 
     click.echo(f"Employee '{employee_name}' created successfully.")
 
@@ -166,6 +181,8 @@ def update_employee(
                 Permission.EMPLOYEE_UPDATE,
             )
 
+            actor_id = current_employee.id_employee
+
             id_role = None
             password = None
 
@@ -201,6 +218,26 @@ def update_employee(
     except (ValueError, TypeError, PermissionDeniedError) as exception:
         raise click.ClickException(str(exception)) from exception
 
+    fields = {
+        "full_name": name is not None,
+        "email": email is not None,
+        "id_role": role is not None,
+        "is_active": active is not None,
+        "password": change_password,
+    }
+
+    requested_fields = [field for field, value in fields.items() if value]
+
+    sentry_sdk.logger.info(
+        "Employee updated successfully.",
+        attributes={
+            "action": "employee.updated",
+            "actor_id": actor_id,
+            "employee_id": employee_id,
+            "requested_fields": ", ".join(requested_fields),
+        },
+    )
+
     click.echo(f"Employee '{employee_name}' updated successfully.")
 
 
@@ -215,6 +252,8 @@ def delete_employee(employee_id: int) -> None:
                 current_employee,
                 Permission.EMPLOYEE_DELETE,
             )
+
+            actor_id = current_employee.id_employee
 
             employee = get_employee_by_id(session, employee_id)
 
@@ -238,5 +277,14 @@ def delete_employee(employee_id: int) -> None:
 
     except (ValueError, TypeError, PermissionDeniedError) as exception:
         raise click.ClickException(str(exception)) from exception
+
+    sentry_sdk.logger.info(
+        "Employee deleted successfully.",
+        attributes={
+            "action": "employee.deleted",
+            "actor_id": actor_id,
+            "employee_id": employee_id,
+        },
+    )
 
     click.echo(f"Employee '{employee_name}' deleted successfully.")
