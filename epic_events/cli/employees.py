@@ -17,6 +17,9 @@ from epic_events.services.employee_service import (
     get_employees,
     get_role_by_name,
 )
+from epic_events.services.employee_service import (
+    update_employee as service_update_employee,
+)
 
 
 @click.group()
@@ -102,3 +105,96 @@ def list_employees(
 
     except (ValueError, TypeError, PermissionDeniedError) as exception:
         raise click.ClickException(str(exception)) from exception
+
+
+@employees.command(name="update")
+@click.argument("employee_id", type=int)
+@click.option(
+    "--name",
+    type=str,
+    default=None,
+    help="Update the employee's full name.",
+)
+@click.option(
+    "--email",
+    type=str,
+    default=None,
+    help="Update the employee's email address.",
+)
+@click.option(
+    "--change-password",
+    is_flag=True,
+    help="Change the employee's password.",
+)
+@click.option(
+    "--role",
+    type=str,
+    default=None,
+    help="Update the employee's role.",
+)
+@click.option(
+    "--active/--inactive",
+    default=None,
+    help="Change the employee's active status.",
+)
+def update_employee(
+    employee_id: int,
+    name: str | None,
+    email: str | None,
+    change_password: bool,
+    role: str | None,
+    active: bool | None,
+) -> None:
+    """Update an employee's account information."""
+    if (
+        all(value is None for value in (name, email, role, active))
+        and not change_password
+    ):
+        raise click.UsageError(
+            "At least one update option must be provided."
+        )
+
+    try:
+        with session_factory() as session:
+            current_employee = get_current_employee(session)
+            require_general_permission(
+                current_employee,
+                Permission.EMPLOYEE_UPDATE,
+            )
+
+            id_role = None
+            password = None
+
+            if role is not None:
+                employee_role = get_role_by_name(session, role)
+
+                if employee_role is None:
+                    raise ValueError(f"Role '{role}' does not exist.")
+
+                id_role = employee_role.id_role
+
+            if change_password:
+                password = click.prompt(
+                    "New password",
+                    hide_input=True,
+                    confirmation_prompt=True,
+                )
+
+            employee = service_update_employee(
+                session,
+                employee_id=employee_id,
+                full_name=name,
+                email=email,
+                password=password,
+                id_role=id_role,
+                is_active=active,
+            )
+
+            employee_name = employee.full_name
+
+            session.commit()
+
+    except (ValueError, TypeError, PermissionDeniedError) as exception:
+        raise click.ClickException(str(exception)) from exception
+
+    click.echo(f"Employee '{employee_name}' updated successfully.")
