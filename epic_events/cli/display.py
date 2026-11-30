@@ -57,7 +57,7 @@ def display_contracts(contracts: list[Contract]) -> None:
             str(contract.id_contract),
             contract.customer.full_name,
             contract.customer.company or "-",
-            "Yes" if contract.is_signed else "No",
+            "[green]Yes[/green]" if contract.is_signed else "[red]No[/red]",
             str(contract.total_amount),
             str(contract.outstanding_balance),
             str(contract.creation_datetime),
