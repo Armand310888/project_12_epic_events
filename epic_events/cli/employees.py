@@ -14,6 +14,10 @@ from epic_events.services.employee_service import (
     create_employee as service_create_employee,
 )
 from epic_events.services.employee_service import (
+    delete_employee as service_delete_employee,
+)
+from epic_events.services.employee_service import (
+    get_employee_by_id,
     get_employees,
     get_role_by_name,
 )
@@ -198,3 +202,41 @@ def update_employee(
         raise click.ClickException(str(exception)) from exception
 
     click.echo(f"Employee '{employee_name}' updated successfully.")
+
+
+@employees.command(name="delete")
+@click.argument("employee_id", type=int)
+def delete_employee(employee_id: int) -> None:
+    """Permanently delete an employee."""
+    try:
+        with session_factory() as session:
+            current_employee = get_current_employee(session)
+            require_general_permission(
+                current_employee,
+                Permission.EMPLOYEE_DELETE,
+            )
+
+            employee = get_employee_by_id(session, employee_id)
+
+            if employee is None:
+                raise ValueError(
+                    f"Employee with ID {employee_id} does not exist."
+                )
+
+            employee_name = employee.full_name
+
+        click.confirm(
+            f"Are you sure you want to permanently delete "
+            f"employee '{employee_name}' (ID: {employee_id})?",
+            abort=True,
+        )
+
+        with session_factory() as session:
+            service_delete_employee(session, employee_id)
+
+            session.commit()
+
+    except (ValueError, TypeError, PermissionDeniedError) as exception:
+        raise click.ClickException(str(exception)) from exception
+
+    click.echo(f"Employee '{employee_name}' deleted successfully.")
