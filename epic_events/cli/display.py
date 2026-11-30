@@ -120,7 +120,8 @@ def display_employees(employees: list[Employee]) -> None:
             employee.full_name,
             employee.email,
             employee.role.name,
-            "[green]Active[/green]" if employee.is_active else "[red]Inactive[/red]",
+            "[green]Active[/green]"
+            if employee.is_active else "[red]Inactive[/red]",
         )
 
     console.print(table)
