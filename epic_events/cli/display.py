@@ -20,6 +20,7 @@ def display_customers(customers: list[Customer]) -> None:
     table.add_column("Email")
     table.add_column("Phone number")
     table.add_column("Company")
+    table.add_column("Status")
 
     for customer in customers:
         table.add_row(
@@ -28,6 +29,8 @@ def display_customers(customers: list[Customer]) -> None:
             customer.email,
             customer.phone_number,
             customer.company or "-",
+            "[green]Active[/green]"
+            if customer.is_active else "[red]Inactive[/red]",
         )
 
     console.print(table)
