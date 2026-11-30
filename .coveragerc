@@ -1,0 +1,4 @@
+# Configure code coverage measurement and reporting.
+
+[run]
+source = epic_events
