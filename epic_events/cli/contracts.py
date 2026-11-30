@@ -16,6 +16,9 @@ from epic_events.services.contract_service import (
     create_contract as service_create_contract,
 )
 from epic_events.services.contract_service import get_contracts
+from epic_events.services.contract_service import (
+    update_contract as service_update_contract,
+)
 from epic_events.services.customer_service import (
     get_customer_by_id,
 )
@@ -126,3 +129,72 @@ def create_contract() -> None:
     click.echo(
         f"Contract n°{contract_id} "
         f"for customer '{customer_name}' created successfully.")
+
+
+@contracts.command(name="update")
+@click.argument("contract_id", type=int)
+@click.option(
+    "--total-amount",
+    type=Decimal,
+    default=None,
+    help="Update the contract's total amount.",
+)
+@click.option(
+    "--outstanding-balance",
+    type=Decimal,
+    default=None,
+    help="Update the contract's outstanding balance.",
+)
+@click.option(
+    "--signed/--unsigned",
+    default=None,
+    help="Change the contract's signature status.",
+)
+@click.option(
+    "--customer-id",
+    type=int,
+    default=None,
+    help="Change the customer associated with the contract.",
+)
+def update_contract(
+    contract_id: int,
+    total_amount: Decimal | None,
+    outstanding_balance: Decimal | None,
+    signed: bool | None,
+    customer_id: int | None,
+) -> None:
+    """Update a contract's information."""
+    if all(
+        value is None
+        for value in (
+            total_amount,
+            outstanding_balance,
+            signed,
+            customer_id,
+        )
+    ):
+        raise click.UsageError(
+            "At least one update option must be provided."
+        )
+
+    try:
+        with session_factory() as session:
+            contract = service_update_contract(
+                session,
+                contract_id=contract_id,
+                total_amount=total_amount,
+                outstanding_balance=outstanding_balance,
+                is_signed=signed,
+                id_customer=customer_id,
+            )
+
+            updated_contract_id = contract.id_contract
+
+            session.commit()
+
+    except (ValueError, TypeError, PermissionDeniedError) as exception:
+        raise click.ClickException(str(exception)) from exception
+
+    click.echo(
+        f"Contract #{updated_contract_id} updated successfully."
+    )
