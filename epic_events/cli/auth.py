@@ -8,11 +8,9 @@ from epic_events.security.authorizations import (
 )
 from epic_events.services.auth_service import (
     AlreadyAuthenticatedError,
+    get_current_employee,
     login_employee,
     logout_employee,
-)
-from epic_events.services.employee_service import (
-    get_current_employee,
 )
 
 
@@ -67,17 +65,16 @@ def logout():
 @auth.command(name="whoami")
 def whoami() -> None:
     """Display the currently authenticated employee."""
-    try:
-        with session_factory() as session:
-            current_employee = get_current_employee(session)
+    with session_factory() as session:
+        current_employee = get_current_employee(session)
 
-            employee_id = current_employee.id_employee
-            full_name = current_employee.full_name
-            email = current_employee.email
-            role_name = current_employee.role.name
+        if current_employee is None:
+            raise click.ClickException("No active session. Please log in first.")
 
-    except PermissionDeniedError as exception:
-        raise click.ClickException(str(exception)) from exception
+        employee_id = current_employee.id_employee
+        full_name = current_employee.full_name
+        email = current_employee.email
+        role_name = current_employee.role.name
 
     click.echo(f"Employee ID: {employee_id}")
     click.echo(f"Full name: {full_name}")
