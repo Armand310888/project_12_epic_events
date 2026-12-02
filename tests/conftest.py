@@ -33,6 +33,10 @@ def test_engine():
     load_dotenv()
 
     database = os.environ["EPIC_EVENTS_TEST_DB_NAME"]
+    if database == os.environ["EPIC_EVENTS_DB_NAME"]:
+        raise ValueError(
+            "The test database must differ from the application database."
+        )
     username = os.environ["EPIC_EVENTS_TEST_DB_USERNAME"]
     password = os.environ["EPIC_EVENTS_TEST_DB_PASSWORD"]
     host = os.environ["EPIC_EVENTS_DB_HOST"]

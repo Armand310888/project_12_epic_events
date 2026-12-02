@@ -1,5 +1,6 @@
 """Integration tests for database connectivity and transaction isolation."""
 
+import os
 from datetime import datetime
 from decimal import Decimal
 
@@ -14,7 +15,7 @@ def test_database_connection(db_session):
     """Verify that the test database is accessible."""
     result = db_session.execute(text("SELECT DATABASE()"))
 
-    assert result.scalar_one() == "epic_events_test"
+    assert result.scalar_one() == os.environ["EPIC_EVENTS_TEST_DB_NAME"]
 
 
 class TestDatabaseRollback:
