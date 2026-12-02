@@ -18,21 +18,21 @@ def display_customers(customers: list[Customer]) -> None:
         title="Customers",
         show_lines=True,
     )
-    table.add_column("ID")
-    table.add_column("Name")
-    table.add_column("Email")
-    table.add_column("Phone number")
-    table.add_column("Company")
-    table.add_column("Status")
-    table.add_column("Creation datetime")
-    table.add_column("Last update datetime")
-    table.add_column("Sales employee")
+    table.add_column("ID", overflow="fold")
+    table.add_column("Name", overflow="fold")
+    table.add_column("Email", overflow="fold")
+    table.add_column("Phone number", overflow="fold")
+    table.add_column("Company", overflow="fold")
+    table.add_column("Status", overflow="fold")
+    table.add_column("Creation datetime", overflow="fold")
+    table.add_column("Last update datetime", overflow="fold")
+    table.add_column("Sales employee", overflow="fold")
 
     for customer in customers:
         table.add_row(
             str(customer.id_customer),
             customer.full_name,
-            customer.email,
+            f"[blue underline]{customer.email}[/blue underline]",
             customer.phone_number,
             customer.company or "-",
             "[green]Active[/green]"
@@ -56,14 +56,14 @@ def display_contracts(contracts: list[Contract]) -> None:
         title="Contracts",
         show_lines=True,
     )
-    table.add_column("ID")
-    table.add_column("Customer")
-    table.add_column("Company")
-    table.add_column("Is signed")
-    table.add_column("Amount")
-    table.add_column("Outstanding balance")
-    table.add_column("Creation datetime")
-    table.add_column("Sales employee")
+    table.add_column("ID", overflow="fold")
+    table.add_column("Customer", overflow="fold")
+    table.add_column("Company", overflow="fold")
+    table.add_column("Is signed", overflow="fold")
+    table.add_column("Amount", overflow="fold")
+    table.add_column("Outstanding balance", overflow="fold")
+    table.add_column("Creation datetime", overflow="fold")
+    table.add_column("Sales employee", overflow="fold")
 
     for contract in contracts:
         table.add_row(
@@ -91,16 +91,16 @@ def display_events(events: list[Event]) -> None:
         title="Events",
         show_lines=True,
     )
-    table.add_column("ID")
-    table.add_column("Name")
-    table.add_column("Start datetime")
-    table.add_column("End datetime")
-    table.add_column("Location")
-    table.add_column("Attendees count")
-    table.add_column("Notes")
-    table.add_column("ID Contract")
-    table.add_column("Customer")
-    table.add_column("Support employee")
+    table.add_column("ID", overflow="fold")
+    table.add_column("Name", overflow="fold")
+    table.add_column("Start datetime", overflow="fold")
+    table.add_column("End datetime", overflow="fold")
+    table.add_column("Location", overflow="fold")
+    table.add_column("Attendees count", overflow="fold")
+    table.add_column("Notes", overflow="fold")
+    table.add_column("ID Contract", overflow="fold")
+    table.add_column("Customer", overflow="fold")
+    table.add_column("Support employee", overflow="fold")
 
     for event in events:
         table.add_row(
@@ -115,7 +115,7 @@ def display_events(events: list[Event]) -> None:
             f"{event.contract.customer.full_name} "
             f"(#{event.contract.customer.id_customer})\n"
             f"{event.contract.customer.phone_number}\n"
-            f"{event.contract.customer.email}\n"
+            f"[blue underline]{event.contract.customer.email}[/blue underline]\n"
             f"[italic]{event.contract.customer.company or '-'}[/italic]",
             f"{event.support_employee.full_name}"
             f"(#{event.support_employee.id_employee})"
@@ -135,17 +135,17 @@ def display_employees(employees: list[Employee]) -> None:
         title="Employees",
         show_lines=True,
     )
-    table.add_column("ID")
-    table.add_column("Name")
-    table.add_column("Email")
-    table.add_column("Role")
-    table.add_column("Status")
+    table.add_column("ID", overflow="fold")
+    table.add_column("Name", overflow="fold")
+    table.add_column("Email", overflow="fold")
+    table.add_column("Role", overflow="fold")
+    table.add_column("Status", overflow="fold")
 
     for employee in employees:
         table.add_row(
             str(employee.id_employee),
             employee.full_name,
-            employee.email,
+            f"[blue underline]{employee.email}[/blue underline]",
             employee.role.name,
             "[green]Active[/green]"
             if employee.is_active else "[red]Inactive[/red]",
