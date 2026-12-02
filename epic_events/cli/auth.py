@@ -3,9 +3,6 @@
 import click
 
 from epic_events.database import session_factory
-from epic_events.security.authorizations import (
-    PermissionDeniedError,
-)
 from epic_events.services.auth_service import (
     AlreadyAuthenticatedError,
     get_current_employee,
@@ -69,7 +66,9 @@ def whoami() -> None:
         current_employee = get_current_employee(session)
 
         if current_employee is None:
-            raise click.ClickException("No active session. Please log in first.")
+            raise click.ClickException(
+                "No active session. Please log in first."
+            )
 
         employee_id = current_employee.id_employee
         full_name = current_employee.full_name
