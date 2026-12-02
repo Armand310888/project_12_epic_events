@@ -53,7 +53,7 @@ def get_events(
     Require the EVENT_READ.
 
     Allow filtering by assignment status, upcoming or past status,
-    contract ID, customer name, and support employee name.
+    contract ID, customer name, support employee name, and current employee.
 
     Return matching events, or an empty list if none exist.
     Raise PermissionDeniedError if access is unauthorized.
