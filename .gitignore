@@ -23,3 +23,6 @@ Thumbs.db:encryptable
 Desktop.ini
 .directory
 .Trash-*/
+
+# Generated SQL schema
+scripts/schema.sql
