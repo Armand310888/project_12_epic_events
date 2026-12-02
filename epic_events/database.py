@@ -10,15 +10,19 @@ from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 load_dotenv()
 
+database = os.environ["EPIC_EVENTS_DB_NAME"]
+username = os.environ["EPIC_EVENTS_DB_USERNAME"]
 password = os.environ["EPIC_EVENTS_DB_PASSWORD"]
+host = os.environ["EPIC_EVENTS_DB_HOST"]
+port = int(os.environ["EPIC_EVENTS_DB_PORT"])
 
 url = URL.create(
     drivername="mysql+pymysql",
-    username="epic_events_app",
+    username=username,
     password=password,
-    host="172.29.16.1",
-    port=3306,
-    database="epic_events"
+    host=host,
+    port=port,
+    database=database
 )
 
 engine = create_engine(url=url, echo=False)

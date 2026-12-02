@@ -32,15 +32,19 @@ def test_engine():
     """
     load_dotenv()
 
+    database = os.environ["EPIC_EVENTS_TEST_DB_NAME"]
+    username = os.environ["EPIC_EVENTS_TEST_DB_USERNAME"]
     password = os.environ["EPIC_EVENTS_TEST_DB_PASSWORD"]
+    host = os.environ["EPIC_EVENTS_DB_HOST"]
+    port = int(os.environ["EPIC_EVENTS_DB_PORT"])
 
     url = URL.create(
         drivername="mysql+pymysql",
-        username="epic_events_test_app",
+        username=username,
         password=password,
-        host="172.29.16.1",
-        port=3306,
-        database="epic_events_test",
+        host=host,
+        port=port,
+        database=database,
     )
 
     test_engine = create_engine(url, echo=True)
