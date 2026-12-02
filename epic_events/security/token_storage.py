@@ -12,13 +12,15 @@ def save_token(token: str) -> None:
     """Save an authentication token securely to a local file."""
     try:
         TOKEN_FILE.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        TOKEN_FILE.parent.chmod(0o700)
+        if os.name == "posix":
+            TOKEN_FILE.parent.chmod(0o700)
 
         flags = os.O_WRONLY | os.O_CREAT
         if hasattr(os, "O_NOFOLLOW"):
             flags |= os.O_NOFOLLOW
         fd = os.open(TOKEN_FILE, flags, mode=0o600)
-        os.fchmod(fd, mode=0o600)
+        if os.name == "posix":
+            os.fchmod(fd, mode=0o600)
         os.ftruncate(fd, 0)
 
         with os.fdopen(fd, mode="w", encoding="utf-8") as file:
