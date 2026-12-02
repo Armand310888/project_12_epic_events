@@ -138,6 +138,60 @@ def test_get_events_unassigned(
 
 
 @pytest.mark.usefixtures("mock_token_file")
+def test_get_events_mine(
+    db_session,
+    sample_employee,
+    sample_event,
+):
+    """
+    Verify that only events assigned to the current
+    employee are returned.
+    """
+
+    sample_employee.role.name = "support"
+    sample_event.id_support_employee = sample_employee.id_employee
+
+    other_employee = Employee(
+        full_name="Other Support Employee",
+        email="other.support@example.com",
+        password_hash="test-password-hash",
+        is_active=True,
+        id_role=sample_employee.id_role,
+    )
+    db_session.add(other_employee)
+    db_session.flush()
+
+    other_event = Event(
+        name="Other Assigned Event",
+        start_datetime=sample_event.start_datetime,
+        end_datetime=sample_event.end_datetime,
+        location="Paris",
+        attendees_count=50,
+        id_contract=sample_event.id_contract,
+        id_support_employee=other_employee.id_employee,
+    )
+
+    unassigned_event = Event(
+        name="Unassigned Event",
+        start_datetime=sample_event.start_datetime,
+        end_datetime=sample_event.end_datetime,
+        location="Paris",
+        attendees_count=50,
+        id_contract=sample_event.id_contract,
+        id_support_employee=None,
+    )
+
+    db_session.add_all([other_event, unassigned_event])
+    db_session.flush()
+
+    save_token(create_access_token(sample_employee.id_employee))
+
+    events = get_events(db_session, mine=True)
+
+    assert events == [sample_event]
+
+
+@pytest.mark.usefixtures("mock_token_file")
 def test_get_events_upcoming(
     db_session,
     sample_employee,
@@ -342,11 +396,19 @@ def test_get_events_combined_filters(
 
 
 @pytest.mark.usefixtures("mock_token_file")
-def test_get_events_rejects_conflicting_date_filters(
+@pytest.mark.parametrize(
+    "filters",
+    [
+        {"upcoming": True, "past": True},
+        {"mine": True, "unassigned": True},
+    ],
+)
+def test_get_events_rejects_conflicting_filters(
     db_session,
     sample_employee,
+    filters
 ):
-    """Verify that upcoming and past filters cannot be combined."""
+    """Verify that conflicting filters cannot be combined."""
 
     sample_employee.role.name = "sales"
     db_session.flush()
@@ -356,8 +418,7 @@ def test_get_events_rejects_conflicting_date_filters(
     with pytest.raises(ValueError, match="cannot be combined"):
         get_events(
             db_session,
-            upcoming=True,
-            past=True,
+            **filters,
         )
 
 
@@ -372,6 +433,9 @@ def test_get_events_rejects_conflicting_date_filters(
         ("contract_id", -1, ValueError),
         ("customer_name", 123, TypeError),
         ("support_employee_name", 123, TypeError),
+        ("mine", "True", TypeError),
+        ("mine", None, TypeError),
+        ("mine", 0, TypeError),
     ],
 )
 def test_get_events_invalid_filters(

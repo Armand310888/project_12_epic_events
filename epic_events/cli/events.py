@@ -37,6 +37,12 @@ def events():
     help="Show only events with no support employee."
 )
 @click.option(
+    "--mine",
+    type=bool,
+    is_flag=True,
+    help="Show only events assigned to the current employee."
+)
+@click.option(
     "--upcoming",
     is_flag=True,
     help="Show only upcoming events."
@@ -66,6 +72,7 @@ def events():
 )
 def list_events(
     unassigned: bool,
+    mine: bool,
     upcoming: bool,
     past: bool,
     contract_id: int | None,
@@ -82,7 +89,8 @@ def list_events(
                 past=past,
                 contract_id=contract_id,
                 customer_name=customer,
-                support_employee_name=support_employee
+                support_employee_name=support_employee,
+                mine=mine,
             )
 
             display_events(events_list)

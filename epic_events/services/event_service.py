@@ -45,6 +45,7 @@ def get_events(
     contract_id: int | None = None,
     customer_name: str | None = None,
     support_employee_name: str | None = None,
+    mine: bool = False,
 ) -> list[Event]:
     """
     Retrieve events matching optional filters.
@@ -58,8 +59,8 @@ def get_events(
     Raise PermissionDeniedError if access is unauthorized.
     Raise TypeError or ValueError if a filter is invalid.
     """
-    employee = get_current_employee(session)
-    require_general_permission(employee, Permission.EVENT_READ)
+    current_employee = get_current_employee(session)
+    require_general_permission(current_employee, Permission.EVENT_READ)
 
     statement = select(Event)
 
@@ -118,6 +119,19 @@ def get_events(
             Employee.full_name.ilike(
                 f"%{support_employee_name}%"
             )
+        )
+
+    if not isinstance(mine, bool):
+        raise TypeError("'mine' must be a boolean.")
+
+    if mine and unassigned:
+        raise ValueError(
+            "Filters 'mine' and 'unassigned' cannot be combined."
+        )
+
+    if mine:
+        statement = statement.where(
+            Event.id_support_employee == current_employee.id_employee
         )
 
     return list(session.scalars(statement).all())
