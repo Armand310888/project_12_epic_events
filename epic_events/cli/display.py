@@ -21,6 +21,9 @@ def display_customers(customers: list[Customer]) -> None:
     table.add_column("Phone number")
     table.add_column("Company")
     table.add_column("Status")
+    table.add_column("Creation datetime")
+    table.add_column("Last update datetime")
+    table.add_column("Sales employee")
 
     for customer in customers:
         table.add_row(
@@ -31,6 +34,10 @@ def display_customers(customers: list[Customer]) -> None:
             customer.company or "-",
             "[green]Active[/green]"
             if customer.is_active else "[red]Inactive[/red]",
+            str(customer.creation_datetime),
+            str(customer.last_update_datetime),
+            f"{customer.sales_employee.full_name} "
+            f"(#{customer.sales_employee.id_employee})",
         )
 
     console.print(table)
@@ -61,7 +68,8 @@ def display_contracts(contracts: list[Contract]) -> None:
             str(contract.total_amount),
             str(contract.outstanding_balance),
             str(contract.creation_datetime),
-            contract.customer.sales_employee.full_name,
+            f"{contract.customer.sales_employee.full_name} "
+            f"(#{contract.customer.sales_employee.id_employee})",
         )
 
     console.print(table)
@@ -82,8 +90,8 @@ def display_events(events: list[Event]) -> None:
     table.add_column("Attendees count")
     table.add_column("Notes")
     table.add_column("ID Contract")
-    table.add_column("ID support employee")
-    table.add_column("Support employee name")
+    table.add_column("Customer")
+    table.add_column("Support employee")
 
     for event in events:
         table.add_row(
@@ -95,9 +103,11 @@ def display_events(events: list[Event]) -> None:
             str(event.attendees_count),
             event.notes or "-",
             str(event.id_contract),
-            str(event.support_employee.id_employee)
-            if event.id_support_employee is not None else "-",
-            event.support_employee.full_name
+            f"{event.contract.customer.full_name} "
+            f"(#{event.contract.customer.id_customer})\n"
+            f"{event.contract.customer.company or '-'}",
+            f"[italic]{event.support_employee.full_name}[/italic]"
+            f"(#{event.support_employee.id_employee})"
             if event.support_employee is not None else "-",
         )
 
