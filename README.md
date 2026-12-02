@@ -53,7 +53,7 @@ are met:
 - Windows (PowerShell) or Linux, including WSL (Bash).
 - A Sentry project configured for Python.
 
-Native Windows execution has not yet been validated. See [Known limitations and future improvements](#known-limitations-and-future-improvements).
+The application has been tested on both native Windows (PowerShell) and Linux (WSL), using Python 3.12. All automated tests passed in both environments, and manual CLI testing confirmed compatibility with both platforms.
 
 If Git is installed, clone the GitHub repository and move into the project directory:
 
@@ -568,7 +568,7 @@ Business logs use structured attributes, including the action, actor ID and affe
 
 This educational project uses a local CLI rather than a trusted client-server architecture. The following limitations are acknowledged:
 
-- Native Windows execution requires a platform-specific token storage implementation that avoids POSIX-only operations such as `os.fchmod()`. POSIX file modes are not equivalent to Windows access control lists (ACLs). Windows token storage and the full test suite must be validated before claiming native Windows support.
+- On Windows, local JWT storage relies on inherited filesystem permissions. Unlike on POSIX systems, the application does not explicitly restrict file and directory permissions. Implementing Windows-specific access control lists (ACLs) would provide stronger control over token storage security.
 - Users with access to local JWT secrets or database credentials can bypass application-level authorization. Centralized authentication and database access would provide a stronger security boundary; token revocation and login rate limiting are not implemented.
 - Some unexpected `ValueError` or `TypeError` exceptions may be treated as user errors. A dedicated application exception hierarchy would improve monitoring. Startup imports are not monitored, and Sentry may still receive sensitive data in exception messages or CLI arguments.
 - Contract signatures can be revoked without a dedicated audit log. Reassigning contracts, changing employee roles or disabling assigned employees can create business inconsistencies. Protection against removing the last active manager is not implemented.
