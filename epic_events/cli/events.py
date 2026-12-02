@@ -153,9 +153,9 @@ def create_event() -> None:
                 notes
             )
 
-            session.commit()
-
             event_name = event.name
+
+            session.commit()
 
     except (ValueError, TypeError, PermissionDeniedError) as exception:
         raise click.ClickException(str(exception)) from exception
