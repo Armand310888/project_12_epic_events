@@ -262,10 +262,16 @@ def get_contracts(
         )
 
     # Filter by contract status
+    if not isinstance(unsigned, bool):
+        raise TypeError("'unsigned' must be a boolean.")
+
     if unsigned:
         statement = statement.where(
             Contract.is_signed.is_(False)
         )
+
+    if not isinstance(unpaid, bool):
+        raise TypeError("'unpaid' must be a boolean.")
 
     if unpaid:
         statement = statement.where(
