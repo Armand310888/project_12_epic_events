@@ -93,9 +93,9 @@ def create_customer() -> None:
                 company,
             )
 
-            session.commit()
-
             customer_name = customer.full_name
+
+            session.commit()
 
     except (ValueError, TypeError, PermissionDeniedError) as exception:
         raise click.ClickException(str(exception)) from exception
