@@ -14,7 +14,10 @@ def display_customers(customers: list[Customer]) -> None:
         console.print("No customers found.")
         return
 
-    table = Table(title="Customers")
+    table = Table(
+        title="Customers",
+        show_lines=True,
+    )
     table.add_column("ID")
     table.add_column("Name")
     table.add_column("Email")
@@ -49,7 +52,10 @@ def display_contracts(contracts: list[Contract]) -> None:
         console.print("No contracts found.")
         return
 
-    table = Table(title="Contracts")
+    table = Table(
+        title="Contracts",
+        show_lines=True,
+    )
     table.add_column("ID")
     table.add_column("Customer")
     table.add_column("Company")
@@ -81,7 +87,10 @@ def display_events(events: list[Event]) -> None:
         console.print("No events found.")
         return
 
-    table = Table(title="Events")
+    table = Table(
+        title="Events",
+        show_lines=True,
+    )
     table.add_column("ID")
     table.add_column("Name")
     table.add_column("Start datetime")
@@ -105,8 +114,10 @@ def display_events(events: list[Event]) -> None:
             str(event.id_contract),
             f"{event.contract.customer.full_name} "
             f"(#{event.contract.customer.id_customer})\n"
-            f"{event.contract.customer.company or '-'}",
-            f"[italic]{event.support_employee.full_name}[/italic]"
+            f"{event.contract.customer.phone_number}\n"
+            f"{event.contract.customer.email}\n"
+            f"[italic]{event.contract.customer.company or '-'}[/italic]",
+            f"{event.support_employee.full_name}"
             f"(#{event.support_employee.id_employee})"
             if event.support_employee is not None else "-",
         )
@@ -120,7 +131,10 @@ def display_employees(employees: list[Employee]) -> None:
         console.print("No employees found.")
         return
 
-    table = Table(title="Employees")
+    table = Table(
+        title="Employees",
+        show_lines=True,
+    )
     table.add_column("ID")
     table.add_column("Name")
     table.add_column("Email")
