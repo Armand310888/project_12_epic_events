@@ -5,6 +5,7 @@ from decimal import Decimal
 import click
 import sentry_sdk
 
+from epic_events.cli.converters import parse_decimal
 from epic_events.cli.display import display_contracts
 from epic_events.database import session_factory
 from epic_events.security.authorizations import (
@@ -98,11 +99,11 @@ def create_contract() -> None:
 
     total_amount = click.prompt(
         "Total amount",
-        type=Decimal,
+        type=parse_decimal,
     )
     outstanding_balance = click.prompt(
         "Outstanding balance",
-        type=Decimal,
+        type=parse_decimal,
     )
     customer_id = click.prompt(
         "Customer ID",
@@ -155,13 +156,13 @@ def create_contract() -> None:
 @click.argument("contract_id", type=int)
 @click.option(
     "--total-amount",
-    type=Decimal,
+    type=parse_decimal,
     default=None,
     help="Update the contract's total amount.",
 )
 @click.option(
     "--outstanding-balance",
-    type=Decimal,
+    type=parse_decimal,
     default=None,
     help="Update the contract's outstanding balance.",
 )
