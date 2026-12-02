@@ -195,10 +195,6 @@ def update_customer(
     return customer
 
 
-def reaffect_sales_employee_to_customer():
-    pass
-
-
 def get_customer_by_id(
     session: Session,
     customer_id: int,
