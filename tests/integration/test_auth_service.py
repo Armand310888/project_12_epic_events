@@ -12,6 +12,7 @@ from epic_events.services.auth_service import (
     authenticate_employee,
     get_current_employee,
     login_employee,
+    logout_employee,
 )
 
 # Test "authenticate_employee"
@@ -32,30 +33,31 @@ def test_authenticate_employee_success(
     assert employee is sample_employee
 
 
-@pytest.mark.parametrize(
-    "invalid_field",
-    ["email", "password"],
-    ids=["unknown_email", "wrong_password"],
-)
-def test_authenticate_employee_invalid_credentials(
+def test_authenticate_employee_unknown_email(
     db_session,
     sample_employee,
     test_employee_password,
-    invalid_field,
 ):
-    """Verify that invalid credentials prevent authentication."""
-    email = sample_employee.email
-    password = test_employee_password
-
-    if invalid_field == "email":
-        email = "wrongemail@example.com"
-    else:
-        password = "wrongpassword"
-
+    """Verify that an unknown email prevents authentication."""
     employee = authenticate_employee(
         db_session,
-        email,
-        password,
+        "unknown@example.com",
+        test_employee_password,
+    )
+
+    assert employee is None
+
+
+def test_authenticate_employee_wrong_password(
+    db_session,
+    sample_employee,
+    test_employee_password,
+):
+    """Verify that an incorrect password prevents authentication."""
+    employee = authenticate_employee(
+        db_session,
+        sample_employee.email,
+        "wrongpassword",
     )
 
     assert employee is None
@@ -223,4 +225,27 @@ def test_get_current_employee_rejects_unknown_employee(
     employee = get_current_employee(db_session)
 
     assert employee is None
+    assert not mock_token_file.exists()
+
+
+# Test 'logout'
+
+
+def test_logout_employee_with_existing_token(mock_token_file):
+    """Delete the stored token and return True when one exists."""
+    mock_token_file.write_text("test-token", encoding="utf-8")
+
+    result = logout_employee()
+
+    assert result is True
+    assert not mock_token_file.exists()
+
+
+def test_logout_employee_without_token(mock_token_file):
+    """Return False when no token exists."""
+    assert not mock_token_file.exists()
+
+    result = logout_employee()
+
+    assert result is False
     assert not mock_token_file.exists()
