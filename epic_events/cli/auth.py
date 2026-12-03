@@ -23,6 +23,15 @@ def login():
 
     Prompt for credentials without displaying the password.
     """
+    with session_factory() as session:
+        employee = get_current_employee(session)
+
+        if employee is not None:
+            raise click.ClickException(
+                "You are already logged in. "
+                "Please log out before starting a new session."
+            )
+
     email = click.prompt("Email")
     password = click.prompt(
         "Password",
