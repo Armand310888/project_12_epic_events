@@ -34,8 +34,11 @@ if __name__ == "__main__":
         dsn=sentry_dsn,
         environment="development",
         data_collection={
+            # Information about the application user.
             "user_info": False,
+            # Local variable values within functions in the call stack.
             "stack_frame_variables": False,
+            # Data associated with database queries.
             "database_query_data": False,
         },
     )
@@ -43,4 +46,6 @@ if __name__ == "__main__":
     try:
         cli()
     finally:
+        # Allow up to 5 seconds to send pending errors and logs to Sentry
+        # before the application exits, even if an exception occurs.
         sentry_sdk.flush(timeout=5)

@@ -57,6 +57,7 @@ def create_contract(
     total_amount = validate_amount(total_amount)
     outstanding_balance = validate_amount(outstanding_balance)
     customer_id = validate_id(customer_id)
+
     if not isinstance(is_signed, bool):
         raise TypeError("'is_signed' value must be a boolean (True or False).")
 
@@ -99,7 +100,8 @@ def update_contract(
     Reject updates resulting in a negative outstanding balance or
     an outstanding balance greater than the total amount.
 
-    Allow only management employees to change the associated customer.
+    Allow only management employees to change the associated customer,
+    in case of data entry error, for example.
     Ensure that the new customer exists.
 
     Update only the provided fields without committing the transaction.
@@ -119,7 +121,6 @@ def update_contract(
 
     require_contract_update_permission(current_employee, contract)
 
-    # Validate amounts
     if total_amount is not None:
         total_amount = validate_amount(total_amount)
 

@@ -25,7 +25,12 @@ def authenticate_employee(
     email: str,
     password: str
 ) -> Employee | None:
-    """Authenticate an active employee using email and password."""
+    """
+    Authenticate an active employee using email and password.
+
+    Perform a dummy password verification when authentication cannot
+    proceed to reduce response time differences and mitigate timing attacks.
+    """
     try:
         email = validate_user_email(email)
     except (ValueError, TypeError):

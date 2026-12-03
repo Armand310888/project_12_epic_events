@@ -53,6 +53,8 @@ def test_engine():
 
     test_engine = create_engine(url, echo=True)
 
+    # Provide the engine to the tests and resume execution after
+    # the test session ends to release database resources.
     yield test_engine
 
     test_engine.dispose()
@@ -66,7 +68,18 @@ def test_session_factory(test_engine):
 
 @pytest.fixture(scope="function")
 def db_session(test_engine, test_session_factory):
-    """Provide an isolated database session for each test."""
+    """
+    Provide an isolated database session for each test.
+
+    Open a dedicated connection and an outer transaction controlled by
+    the fixture. Bind the session to this connection and use savepoints
+    to allow session commits and rollbacks without ending the outer
+    transaction.
+
+    Yield the session to the test, then close it and roll back the
+    outer transaction to discard all transactional changes, even if
+    the test fails. Finally, return the connection to the pool.
+    """
     with test_engine.connect() as connection:
         transaction = connection.begin()
 
