@@ -556,7 +556,7 @@ respectively. They do not rerun the tests.
 
 Open `htmlcov/index.html` in a web browser for the detailed report. Coverage.py is configured to measure only the `epic_events` package.
 
-Last recorded statement coverage (before final platform validation): **60% overall, 97.43% excluding the CLI package and 98.84% for services and validators**. Automated tests focus on business logic, security, database integrity and input conversion. The CLI is primarily tested manually.
+Last recorded statement coverage (before final platform validation): **60% overall, 97.44% excluding the CLI package and 98.84% for services and validators**. Automated tests focus on business logic, security, database integrity and input conversion. The CLI is primarily tested manually.
 
 ## Logging and monitoring
 
