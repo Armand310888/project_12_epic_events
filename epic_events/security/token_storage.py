@@ -12,17 +12,17 @@ def save_token(token: str) -> None:
     """Save an authentication token to a local file."""
     try:
         # 0o700: read, write and traverse permissions for the owner only.
-        DATA_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
+        TOKEN_FILE.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
 
-        # Enforce permissions on existing paths (POSIX only; 
+        # Enforce permissions on existing paths (POSIX only;
         # chmod is limited on Windows).
         if os.name == "posix":
-            DATA_DIR.chmod(0o700)
+            TOKEN_FILE.parent.chmod(0o700)
 
         # 0o600: read and write permissions for the owner only.
         TOKEN_FILE.touch(mode=0o600, exist_ok=True)
 
-        # Enforce permissions on existing paths (POSIX only; 
+        # Enforce permissions on existing paths (POSIX only;
         # chmod is limited on Windows).
         if os.name == "posix":
             TOKEN_FILE.chmod(0o600)
