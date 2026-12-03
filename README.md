@@ -480,7 +480,7 @@ and must be redefined when opening a new terminal.
 Make sure you are in the project root directory and that the
 virtual environment is activated.
 
-Login prompts for an email address and a password. The JWT is stored locally in the operating system's user data directory and expires eight hours after issuance. On POSIX systems, the directory and token file use restricted permissions. See the Windows token storage limitation below. Use `epic auth logout` to end the local session before switching employees.
+Login prompts for an email address and a password. The JWT is stored locally in a user-specific application data directory determined by platformdirs and expires eight hours after issuance. On POSIX systems, directory and file permissions are restricted to the owner (700 and 600 respectively). See the token storage limitations below. Use `epic auth logout` to end the local session before switching employees.
 
 ### Command reference
 
@@ -568,7 +568,7 @@ Business logs use structured attributes, including the action, actor ID and affe
 
 This educational project uses a local CLI rather than a trusted client-server architecture. The following limitations are acknowledged:
 
-- On Windows, local JWT storage relies on inherited filesystem permissions. Unlike on POSIX systems, the application does not explicitly restrict file and directory permissions. Implementing Windows-specific access control lists (ACLs) would provide stronger control over token storage security.
+- Local JWT storage provides basic protection through a user-specific directory and restrictive file permissions on POSIX systems. Further security improvements are needed, particularly to ensure consistent protection across operating systems.
 - Users with access to local JWT secrets or database credentials can bypass application-level authorization. Centralized authentication and database access would provide a stronger security boundary; token revocation and login rate limiting are not implemented.
 - Some unexpected `ValueError` or `TypeError` exceptions may be treated as user errors. A dedicated application exception hierarchy would improve monitoring. Startup imports are not monitored, and Sentry may still receive sensitive data in exception messages or CLI arguments.
 - Contract signatures can be revoked without a dedicated audit log. Reassigning contracts, changing employee roles or disabling assigned employees can create business inconsistencies. Protection against removing the last active manager is not implemented.

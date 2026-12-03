@@ -9,22 +9,26 @@ TOKEN_FILE = DATA_DIR / "token"
 
 
 def save_token(token: str) -> None:
-    """Save an authentication token securely to a local file."""
+    """Save an authentication token to a local file."""
     try:
-        TOKEN_FILE.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        if os.name == "posix":
-            TOKEN_FILE.parent.chmod(0o700)
+        # 0o700: read, write and traverse permissions for the owner only.
+        DATA_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
 
-        flags = os.O_WRONLY | os.O_CREAT
-        if hasattr(os, "O_NOFOLLOW"):
-            flags |= os.O_NOFOLLOW
-        fd = os.open(TOKEN_FILE, flags, mode=0o600)
+        # Enforce permissions on existing paths (POSIX only; 
+        # chmod is limited on Windows).
         if os.name == "posix":
-            os.fchmod(fd, mode=0o600)
-        os.ftruncate(fd, 0)
+            DATA_DIR.chmod(0o700)
 
-        with os.fdopen(fd, mode="w", encoding="utf-8") as file:
-            file.write(token)
+        # 0o600: read and write permissions for the owner only.
+        TOKEN_FILE.touch(mode=0o600, exist_ok=True)
+
+        # Enforce permissions on existing paths (POSIX only; 
+        # chmod is limited on Windows).
+        if os.name == "posix":
+            TOKEN_FILE.chmod(0o600)
+
+        TOKEN_FILE.write_text(token, encoding="utf-8")
+
     except OSError as error:
         raise TokenStorageError(
             "Unable to save authentication token."
