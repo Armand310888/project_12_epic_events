@@ -12,6 +12,7 @@ from epic_events.security.authorizations import (
     require_customer_update_permission,
     require_general_permission,
 )
+from epic_events.security.encryption import compute_email_index
 from epic_events.services.auth_service import get_current_employee
 from epic_events.services.validators import (
     validate_company_name,
@@ -100,7 +101,9 @@ def create_customer(
     if company is not None:
         company = validate_company_name(company)
 
-    statement = select(Customer).where(Customer.email == email)
+    statement = select(Customer).where(
+        Customer.email_index == compute_email_index(email)
+    )
     if session.scalar(statement) is not None:
         raise ValueError("A customer with this email already exists.")
 
@@ -162,7 +165,7 @@ def update_customer(
     if email is not None:
         email = validate_user_email(email)
         statement = select(Customer).where(
-            Customer.email == email,
+            Customer.email_index == compute_email_index(email),
             Customer.id_customer != customer_id,
         )
         if session.scalar(statement) is not None:

@@ -5,6 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from epic_events.models import Employee
+from epic_events.security.encryption import compute_email_index
 from epic_events.security.passwords import hash_password, verify_password
 from epic_events.security.token_storage import (
     delete_token,
@@ -37,7 +38,9 @@ def authenticate_employee(
         verify_password(DUMMY_PASSWORD_HASH, password)
         return None
 
-    statement = select(Employee).where(Employee.email == email)
+    statement = select(Employee).where(
+        Employee.email_index == compute_email_index(email)
+    )
     employee = session.scalar(statement)
 
     if employee is None:

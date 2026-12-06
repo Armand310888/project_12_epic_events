@@ -8,6 +8,7 @@ from epic_events.security.authorizations import (
     Permission,
     require_general_permission,
 )
+from epic_events.security.encryption import compute_email_index
 from epic_events.security.passwords import hash_password
 from epic_events.services.auth_service import get_current_employee
 from epic_events.services.validators import (
@@ -37,7 +38,9 @@ def create_employee(
     if session.get(Role, id_role) is None:
         raise ValueError(f"Role with ID {id_role} does not exist.")
 
-    statement = select(Employee).where(Employee.email == email)
+    statement = select(Employee).where(
+        Employee.email_index == compute_email_index(email)
+    )
     if session.scalar(statement) is not None:
         raise ValueError("An employee with this email already exists.")
 
@@ -96,7 +99,7 @@ def update_employee(
     if email is not None:
         email = validate_user_email(email)
         statement = select(Employee).where(
-            Employee.email == email,
+            Employee.email_index == compute_email_index(email),
             Employee.id_employee != employee_id,
         )
 
