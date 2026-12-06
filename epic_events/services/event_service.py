@@ -9,7 +9,7 @@ from datetime import datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from epic_events.models import Contract, Customer, Employee, Event
+from epic_events.models import Event
 from epic_events.security.authorizations import (
     Permission,
     require_event_create_permission,
@@ -93,33 +93,10 @@ def get_events(
         statement = statement.where(Event.id_contract == contract_id)
 
     if customer_name is not None:
-        statement = statement.join(
-            Contract,
-            Event.id_contract == Contract.id_contract
-        ).join(
-            Customer,
-            Contract.id_customer == Customer.id_customer,
-        )
-
         customer_name = validate_full_name(customer_name)
 
-        statement = statement.where(
-            Customer.full_name.ilike(f"%{customer_name}%")
-        )
-
     if support_employee_name is not None:
-        statement = statement.join(
-            Employee,
-            Event.id_support_employee == Employee.id_employee,
-        )
-
         support_employee_name = validate_full_name(support_employee_name)
-
-        statement = statement.where(
-            Employee.full_name.ilike(
-                f"%{support_employee_name}%"
-            )
-        )
 
     if not isinstance(mine, bool):
         raise TypeError("'mine' must be a boolean.")
@@ -134,7 +111,26 @@ def get_events(
             Event.id_support_employee == current_employee.id_employee
         )
 
-    return list(session.scalars(statement).all())
+    events = list(session.scalars(statement).all())
+
+    if customer_name is not None:
+        events = [
+            event
+            for event in events
+            if customer_name.casefold()
+            in event.contract.customer.full_name.casefold()
+        ]
+
+    if support_employee_name is not None:
+        events = [
+            event
+            for event in events
+            if event.support_employee is not None
+            and support_employee_name.casefold()
+            in event.support_employee.full_name.casefold()
+        ]
+
+    return events
 
 
 def get_event_by_id(

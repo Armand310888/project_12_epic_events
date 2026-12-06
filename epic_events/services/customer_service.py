@@ -60,11 +60,16 @@ def get_customers(
     if customer_name is not None:
         customer_name = validate_full_name(customer_name)
 
-        statement = statement.where(
-            Customer.full_name.ilike(f"%{customer_name}%")
-        )
+    customers = list(session.scalars(statement).all())
 
-    return list(session.scalars(statement).all())
+    if customer_name is not None:
+        customers = [
+            customer
+            for customer in customers
+            if customer_name.casefold() in customer.full_name.casefold()
+        ]
+
+    return customers
 
 
 def create_customer(

@@ -222,7 +222,6 @@ def get_employees(
 
     if name is not None:
         name = validate_full_name(name)
-        statement = statement.where(Employee.full_name.ilike(f"%{name}%"))
 
     if role_name is not None:
         role = get_role_by_name(session, role_name)
@@ -232,4 +231,13 @@ def get_employees(
 
         statement = statement.where(Employee.role == role)
 
-    return list(session.scalars(statement).all())
+    employees = list(session.scalars(statement).all())
+
+    if name is not None:
+        employees = [
+            employee
+            for employee in employees
+            if name.casefold() in employee.full_name.casefold()
+        ]
+
+    return employees

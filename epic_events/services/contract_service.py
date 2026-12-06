@@ -9,7 +9,7 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from epic_events.models import Contract, Customer
+from epic_events.models import Contract
 from epic_events.security.authorizations import (
     Permission,
     PermissionDeniedError,
@@ -242,25 +242,11 @@ def get_contracts(
             Contract.id_customer == customer_id
         )
 
-    if customer_name is not None or company_name is not None:
-        statement = statement.join(
-            Customer,
-            Contract.id_customer == Customer.id_customer,
-        )
-
     if customer_name is not None:
         customer_name = validate_full_name(customer_name)
 
-        statement = statement.where(
-            Customer.full_name.ilike(f"%{customer_name}%")
-        )
-
     if company_name is not None:
         company_name = validate_company_name(company_name)
-
-        statement = statement.where(
-            Customer.company.ilike(f"%{company_name}%")
-        )
 
     # Filter by contract status
     if not isinstance(unsigned, bool):
@@ -279,4 +265,23 @@ def get_contracts(
             Contract.outstanding_balance > 0
         )
 
-    return list(session.scalars(statement).all())
+    contracts = list(session.scalars(statement).all())
+
+    if customer_name is not None:
+        contracts = [
+            contract
+            for contract in contracts
+            if customer_name.casefold()
+            in contract.customer.full_name.casefold()
+        ]
+
+    if company_name is not None:
+        contracts = [
+            contract
+            for contract in contracts
+            if contract.customer.company is not None
+            and company_name.casefold()
+            in contract.customer.company.casefold()
+        ]
+
+    return contracts
