@@ -26,15 +26,16 @@ Employees with customer or event assignments cannot be deleted. Customers can be
 - Argon2id for password hashing; PyJWT for signed authentication tokens.
 - Sentry for error monitoring and business event logging.
 - pytest and Coverage.py for automated testing.
+- Cryptography (Fernet) for authenticated data encryption and HMAC-SHA256 for email blind indexing.
 
 ```text
 epic_events/
     cli/          # Commands, presentation and transaction management
-    models/       # ORM models and relationships
-    security/     # Passwords, JWTs, token storage and authorization
+    models/       # ORM models, relationships and encrypted column types
+    security/     # Encryption, blind indexing, passwords, JWTs, token storage and authorization
     services/     # Business rules and input validation
     database.py   # Database connection and session configuration
-scripts/          # SQL schema generator (generate_schema.py)
+scripts/          # SQL schema generation and initial manager creation
 tests/            # Unit and integration tests
 ```
 
@@ -53,7 +54,9 @@ are met:
 - Windows (PowerShell) or Linux, including WSL (Bash).
 - A Sentry project configured for Python.
 
-The application has been tested on both native Windows (PowerShell) and Linux (WSL), using Python 3.12. All automated tests passed in both environments, and manual CLI testing confirmed compatibility with both platforms.
+The application was initially tested on both native Windows (PowerShell) and Linux (WSL), using Python 3.12.
+
+Following the introduction of application-level encryption, the complete automated test suite and authentication workflow were successfully validated under WSL.
 
 If Git is installed, clone the GitHub repository and move into the project directory:
 
@@ -128,6 +131,8 @@ without actual credentials or secrets, should be tracked.
 | `EPIC_EVENTS_TEST_DB_PASSWORD` | Test database password           |
 | `EPIC_EVENTS_JWT_SECRET_KEY`   | Secret key used to sign JWTs     |
 | `SENTRY_DSN`                   | DSN of the Sentry Python project |
+| `EPIC_EVENTS_ENCRYPTION_KEY`  | Fernet key used to encrypt sensitive data |
+| `EPIC_EVENTS_EMAIL_INDEX_KEY` | HMAC-SHA256 key used for email blind indexing |
 
 #### MySQL host and port
 
@@ -224,6 +229,41 @@ EPIC_EVENTS_JWT_SECRET_KEY=<generated_secret_key>
 Keep this key confidential. Changing it invalidates previously
 issued authentication tokens.
 
+#### Data encryption and email blind indexing keys
+
+Generate a Fernet encryption key:
+
+```bash
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+```
+
+Generate a separate 32-byte key for HMAC-SHA256 email blind indexing:
+
+```bash
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+Copy the generated values into the `.env` file:
+
+```dotenv
+EPIC_EVENTS_ENCRYPTION_KEY=<generated_fernet_key>
+EPIC_EVENTS_EMAIL_INDEX_KEY=<generated_hmac_key>
+```
+
+These keys must be generated independently and must not be reused
+as JWT signing keys.
+
+Keep both keys confidential and retain secure backups separately
+from database backups.
+
+Losing the encryption key prevents existing encrypted data from
+being decrypted. Changing the email index key without rebuilding
+the existing blind indexes prevents reliable email lookups and
+uniqueness checks.
+
+All application instances accessing the same database must use
+the same encryption and email index keys.
+
 #### Sentry configuration
 
 1. Create an account on https://sentry.io/.
@@ -250,7 +290,9 @@ With the virtual environment activated and `.env` configured, generate the MySQL
 python -m scripts.generate_schema
 ```
 
-This command creates or overwrites `scripts/schema.sql`. The ORM models are the source of truth; the generated SQL file is not tracked by Git. The generator does not connect to MySQL or modify existing tables.
+This command creates or overwrites `scripts/schema.sql`. The ORM models are the source of truth. The generated SQL file is provided in the repository and must be regenerated whenever the models change.
+
+The generator does not connect to MySQL or modify existing tables.
 
 #### Create the databases
 
@@ -382,62 +424,38 @@ INSERT INTO `role` (name) VALUES ('management'), ('sales'), ('support');
 
 #### Create the initial management employee
 
-The first management employee must be created manually using
-MySQL Workbench, since employee creation through the CLI requires
-management permissions.
+The first management employee must be created using the
+initialization script, since employee creation through the CLI
+requires management permissions.
 
-First, generate the employee's password hash.
-
-From the project root, with the virtual environment activated,
-open a Python interactive console:
+From the project root, with the virtual environment activated
+and the application database configured, run:
 
 ```bash
-python
+python -m scripts.create_initial_manager
 ```
+
+The script prompts for the employee's full name, email address,
+password and password confirmation.
 
 Passwords must contain 10–128 characters, including an uppercase
 letter, a lowercase letter, a digit and a special character.
 
-Execute the following Python statements to validate and hash the password
-without displaying the plaintext password in the terminal:
+Password input is hidden. Employee information is validated
+before being stored in the database.
 
-```python
-from getpass import getpass
-from epic_events.security.passwords import hash_password
-from epic_events.services.validators import validate_password
+The password is hashed using Argon2id, personal information is
+automatically encrypted using Fernet, and the email blind index
+is generated using HMAC-SHA256.
 
-password_hash = hash_password(validate_password(getpass("Password: ")))
-print(password_hash)
-```
-
-If the password does not meet the policy, repeat the assignment with a
-valid password before printing the hash.
-
-Copy the generated Argon2id hash and exit the Python console:
-
-```python
-exit()
-```
-
-Using MySQL Workbench and the administrator account, select the application
-database as the default schema and execute the following SQL statement,
-replacing the example name, email address and password hash with your own
-values. Use a valid email address and a non-empty full name of no more than
-100 characters:
-
-```sql
-INSERT INTO employee (full_name, email, password_hash, id_role)
-SELECT
-    'Initial Manager',
-    'manager@example.com',
-    'REPLACE_WITH_ARGON2_HASH',
-    id_role
-FROM `role`
-WHERE name = 'management';
-```
+The script refuses to create an employee if a management employee
+already exists.
 
 The initial management employee can now log in and create
 the remaining employees through the CLI.
+
+This script is intended for trusted administrators during
+application setup only.
 
 Do not repeat this initialization in the test database.
 
@@ -520,19 +538,18 @@ Log out and log in as the appropriate employee at each role change. Replace the 
 
 ## Tests and coverage
 
-From the project root, with the virtual environment activated, both databases configured as described above and the JWT secret set in `.env`, run:
+From the project root, with the virtual environment activated, both databases configured as described above and the JWT, encryption and email index keys configured in `.env`, run:
 
 ```bash
 python -m pytest
 ```
 
-Integration tests use a separate MySQL database, configured through
-the `EPIC_EVENTS_TEST_DB_NAME` environment variable, and roll back
+Integration tests use a separate MySQL database, configured through the `EPIC_EVENTS_TEST_DB_NAME` environment variable, and roll back
 test transactions.
 
-Keep its tables empty before running the test suite. The test
-database must be different from the application database to
-prevent accidental modification or deletion of application data.
+Dedicated encryption tests verify cryptographic operations, encrypted storage in MySQL, transparent ORM decryption, blind index synchronization, email uniqueness constraints and preservation of nullable attributes.
+
+Keep its tables empty before running the test suite. The test database must be different from the application database to prevent accidental modification or deletion of application data.
 
 To run the tests and collect coverage data:
 
@@ -540,8 +557,7 @@ To run the tests and collect coverage data:
 coverage run -m pytest
 ```
 
-Use the collected data to display reports for different scopes and
-generate the HTML report:
+Use the collected data to display reports for different scopes and generate the HTML report:
 
 ```bash
 coverage report -m
@@ -550,13 +566,18 @@ coverage report --include="*/services/*"
 coverage html
 ```
 
-The three text reports cover the entire application, the application
-excluding the CLI, and the services package (including validators),
+The three text reports cover the entire application, the application excluding the CLI, and the services package (including validators),
 respectively. They do not rerun the tests.
 
 Open `htmlcov/index.html` in a web browser for the detailed report. Coverage.py is configured to measure only the `epic_events` package.
 
-Last recorded statement coverage (before final platform validation): **60% overall, 97.44% excluding the CLI package and 98.84% for services and validators**. Automated tests focus on business logic, security, database integrity and input conversion. The CLI is primarily tested manually.
+Last recorded statement coverage: **61.44% overall, 97.49% excluding the CLI package and 98.86% for services
+and validators**.
+
+The custom SQLAlchemy encryption types achieve 100% statement coverage, while the cryptographic utilities achieve 94.12%.
+
+Automated tests focus on business logic, security, database integrity, encrypted data storage and input conversion.
+The CLI is primarily tested manually.
 
 ## Logging and monitoring
 
@@ -564,15 +585,110 @@ The Sentry SDK is initialized at CLI startup in the `development` environment. U
 
 Business logs use structured attributes, including the action, actor ID and affected resource ID. Employee update logs include the names of requested fields, not their values. Pending logs are flushed on CLI exit. The configuration restricts collection of user information, local variables and SQL query data.
 
+## Sensitive data protection
+
+Sensitive personal and event-related information is encrypted at the application level before being stored in MySQL.
+
+The implementation uses Fernet authenticated symmetric encryption through the Cryptography library.
+
+### Encrypted attributes
+
+| Model | Encrypted attributes |
+| ----- | -------------------- |
+| Employee | Full name, email |
+| Customer | Full name, email, phone number, company |
+| Event | Name, location, notes |
+
+Encryption and decryption are handled transparently by custom SQLAlchemy types (`EncryptedString` and `EncryptedText`), using the `TypeDecorator` mechanism.
+
+Encrypted values are stored in binary columns (`BLOB` or `MEDIUMBLOB`) rather than plaintext character columns.
+
+### Email blind indexing
+
+Fernet encryption is non-deterministic: encrypting the same plaintext multiple times produces different ciphertexts.
+
+To preserve email lookups and uniqueness constraints, employee and customer email addresses are associated with deterministic blind indexes computed using HMAC-SHA256.
+
+Email addresses are normalized using `strip()` and `casefold()` before index computation, ensuring case-insensitive email lookups and uniqueness checks.
+Blind indexes are stored in `BINARY(32)` columns protected by database-level `UNIQUE` constraints.
+
+SQLAlchemy attribute validators automatically synchronize blind indexes whenever email addresses are assigned or updated through the ORM.
+
+### Search functionality
+
+Exact email lookups are performed directly in MySQL using blind indexes.
+
+Partial text searches on encrypted attributes are performed in Python after automatic decryption by SQLAlchemy.
+
+Filters involving unencrypted attributes are still applied at the database level before retrieving the results.
+
+### Encryption scope
+
+Encryption is selectively applied according to data sensitivity, disclosure risks and the operational requirements of the application.
+
+Directly identifying personal information and potentially confidential event-related information are encrypted.
+
+Identifiers, relationships, timestamps, status fields and financial amounts remain unencrypted to preserve relational integrity, filtering, numerical comparisons and SQL constraints.
+
+Creation and modification timestamps remain unencrypted because their sensitivity primarily arises from their association with identifiable individuals. Encrypting these fields would introduce additional technical constraints for a limited security benefit within the scope of this application.
+
+Unencrypted contextual and financial information may nevertheless remain confidential and is protected through database access restrictions and application-level authorization.
+
+Passwords remain protected by Argon2id hashing rather than reversible encryption.
+
+### Verify encrypted storage
+
+To inspect encrypted data directly in MySQL Workbench, execute the following query after creating the initial
+management employee:
+
+```sql
+SELECT
+    id_employee,
+    CAST(full_name AS CHAR) AS encrypted_full_name,
+    CAST(email AS CHAR) AS encrypted_email,
+    HEX(email_index) AS email_index
+FROM employee;
+```
+
+The full name and email address are stored as Fernet tokens, while the email blind index is represented as a 64-character
+hexadecimal value.
+
+The original personal information is not stored in plaintext.
+
+To run the dedicated encryption integration tests:
+
+```bash
+python -m pytest tests/integration/test_encrypted_models.py -v
+```
+
+These tests verify encrypted storage, transparent ORM decryption, blind index synchronization, database-level email uniqueness and preservation of nullable attributes.
+
 ## Known limitations and future improvements
 
 This educational project uses a local CLI rather than a trusted client-server architecture. The following limitations are acknowledged:
 
 - Local JWT storage provides basic protection through a user-specific directory and restrictive file permissions on POSIX systems. Further security improvements are needed, particularly to ensure consistent protection across operating systems.
+
 - Users with access to local JWT secrets or database credentials can bypass application-level authorization. Centralized authentication and database access would provide a stronger security boundary; token revocation and login rate limiting are not implemented.
+
 - Some unexpected `ValueError` or `TypeError` exceptions may be treated as user errors. A dedicated application exception hierarchy would improve monitoring. Startup imports are not monitored, and Sentry may still receive sensitive data in exception messages or CLI arguments.
+
 - Contract signatures can be revoked without a dedicated audit log. Reassigning contracts, changing employee roles or disabling assigned employees can create business inconsistencies. Protection against removing the last active manager is not implemented.
+
 - Business logs are emitted by the CLI after commit and are not transactional with database writes. Concurrent local sessions can affect audit attribution.
+
 - Rich may interpret markup in user-supplied text; automated end-to-end CLI testing and literal rendering of business data are future improvements.
+
+- Application-level encryption protects sensitive fields against database disclosure when the cryptographic keys remain secret. Users with access to both the database and local encryption keys can decrypt stored information.
+
+- Cryptographic keys are stored in local environment variables. Centralized secret management and automated key rotation are not implemented.
+
+- Blind indexes reveal equality between normalized email addresses computed using the same key. They do not support partial text searches.
+
+- Partial searches on encrypted attributes require application-side filtering, which increases memory usage and may introduce additional database queries. Python case-insensitive matching does not exactly reproduce MySQL collation rules.
+
+- Direct SQL writes bypass automatic encryption and blind index synchronization. Bulk ORM operations may also bypass attribute validators. Writes to encrypted attributes should therefore use standard ORM instance assignments.
+
+- The schema generator does not provide migrations for existing databases. Migrating an existing plaintext database requires a dedicated data encryption and schema migration procedure.
 
 These trade-offs keep the implementation within the educational scope. Use fictional data for demonstrations, and do not deploy the application as a production CRM without addressing its security and operational limitations.
