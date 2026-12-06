@@ -1,4 +1,3 @@
-USE epic_events;
 
 CREATE TABLE `role` (
 	id_role INTEGER NOT NULL AUTO_INCREMENT, 
@@ -9,28 +8,30 @@ CREATE TABLE `role` (
 
 CREATE TABLE employee (
 	id_employee INTEGER NOT NULL AUTO_INCREMENT, 
-	full_name VARCHAR(100) NOT NULL, 
-	email VARCHAR(250) NOT NULL, 
+	full_name BLOB NOT NULL, 
+	email BLOB NOT NULL, 
+	email_index BINARY(32) NOT NULL, 
 	password_hash VARCHAR(250) NOT NULL, 
 	is_active BOOL NOT NULL DEFAULT 1, 
 	id_role INTEGER NOT NULL, 
 	PRIMARY KEY (id_employee), 
-	UNIQUE (email), 
+	UNIQUE (email_index), 
 	FOREIGN KEY(id_role) REFERENCES `role` (id_role) ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
 CREATE TABLE customer (
 	id_customer INTEGER NOT NULL AUTO_INCREMENT, 
-	full_name VARCHAR(100) NOT NULL, 
-	email VARCHAR(250) NOT NULL, 
-	phone_number VARCHAR(20) NOT NULL, 
-	company VARCHAR(250), 
+	full_name BLOB NOT NULL, 
+	email BLOB NOT NULL, 
+	email_index BINARY(32) NOT NULL, 
+	phone_number BLOB NOT NULL, 
+	company BLOB, 
 	creation_datetime DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, 
 	last_update_datetime DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, 
 	is_active BOOL NOT NULL DEFAULT 1, 
 	id_sales_employee INTEGER NOT NULL, 
 	PRIMARY KEY (id_customer), 
-	UNIQUE (email), 
+	UNIQUE (email_index), 
 	FOREIGN KEY(id_sales_employee) REFERENCES employee (id_employee) ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
@@ -51,12 +52,12 @@ CREATE TABLE contract (
 
 CREATE TABLE event (
 	id_event INTEGER NOT NULL AUTO_INCREMENT, 
-	name VARCHAR(250) NOT NULL, 
+	name BLOB NOT NULL, 
 	start_datetime DATETIME NOT NULL, 
 	end_datetime DATETIME NOT NULL, 
-	location VARCHAR(250) NOT NULL, 
+	location BLOB NOT NULL, 
 	attendees_count INTEGER NOT NULL, 
-	notes TEXT, 
+	notes MEDIUMBLOB, 
 	id_contract INTEGER NOT NULL, 
 	id_support_employee INTEGER, 
 	PRIMARY KEY (id_event), 

@@ -8,8 +8,6 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Integer,
-    String,
-    Text,
 )
 from sqlalchemy.orm import (
     Mapped,
@@ -18,6 +16,10 @@ from sqlalchemy.orm import (
 )
 
 from epic_events.database import Base
+from epic_events.models.encrypted_types import (
+    EncryptedString,
+    EncryptedText,
+)
 
 if TYPE_CHECKING:
     from epic_events.models.contract import Contract
@@ -46,7 +48,7 @@ class Event(Base):
     )
 
     name: Mapped[str] = mapped_column(
-        String(250),
+        EncryptedString(),
         nullable=False,
     )
 
@@ -61,7 +63,7 @@ class Event(Base):
     )
 
     location: Mapped[str] = mapped_column(
-        String(250),
+        EncryptedString(),
         nullable=False,
     )
 
@@ -71,7 +73,7 @@ class Event(Base):
     )
 
     notes: Mapped[str | None] = mapped_column(
-        Text,
+        EncryptedText(),
         nullable=True,
     )
 

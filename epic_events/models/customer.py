@@ -4,11 +4,11 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
+    BINARY,
     Boolean,
     DateTime,
     ForeignKey,
     Integer,
-    String,
     func,
     text,
 )
@@ -16,9 +16,12 @@ from sqlalchemy.orm import (
     Mapped,
     mapped_column,
     relationship,
+    validates,
 )
 
 from epic_events.database import Base
+from epic_events.models.encrypted_types import EncryptedString
+from epic_events.security.encryption import compute_email_index
 
 if TYPE_CHECKING:
     from epic_events.models.contract import Contract
@@ -36,23 +39,28 @@ class Customer(Base):
     )
 
     full_name: Mapped[str] = mapped_column(
-        String(100),
+        EncryptedString(),
         nullable=False,
     )
 
     email: Mapped[str] = mapped_column(
-        String(250),
+        EncryptedString(),
+        nullable=False,
+    )
+
+    email_index: Mapped[bytes] = mapped_column(
+        BINARY(32),
         nullable=False,
         unique=True,
     )
 
     phone_number: Mapped[str] = mapped_column(
-        String(20),
+        EncryptedString(),
         nullable=False,
     )
 
     company: Mapped[str | None] = mapped_column(
-        String(250),
+        EncryptedString(),
         nullable=True,
     )
 
@@ -93,6 +101,12 @@ class Customer(Base):
     contracts: Mapped[list["Contract"]] = relationship(
         back_populates="customer"
     )
+
+    @validates("email")
+    def update_email_index(self, key: str, email: str) -> str:
+        """Synchronize the blind index when the email changes."""
+        self.email_index = compute_email_index(email)
+        return email
 
     def __repr__(self) -> str:
         return (
